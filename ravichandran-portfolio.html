@@ -1,0 +1,1321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>RAVI_OS v2.9 :: Full Stack Developer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Bebas+Neue&family=Oxanium:wght@300;400;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:       #080b0f;
+    --bg2:      #0d1117;
+    --bg3:      #111820;
+    --panel:    #0a1018;
+    --border:   #1a2a1a;
+    --green:    #00ff41;
+    --green2:   #00cc33;
+    --green-dim:#004d14;
+    --cyan:     #00e5ff;
+    --cyan2:    #00b8cc;
+    --cyan-dim: #003d44;
+    --amber:    #ffb300;
+    --amber2:   #cc8c00;
+    --amber-dim:#3d2900;
+    --red:      #ff3355;
+    --white:    #e0ffe8;
+    --dim:      #4a5a4a;
+    --scanline: rgba(0,255,65,0.03);
+    --glow-g:   0 0 8px #00ff41, 0 0 20px #00ff4155;
+    --glow-c:   0 0 8px #00e5ff, 0 0 20px #00e5ff55;
+    --glow-a:   0 0 8px #ffb300, 0 0 20px #ffb30055;
+  }
+
+  *{margin:0;padding:0;box-sizing:border-box;}
+
+  html {scroll-behavior:smooth;}
+
+  body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    overflow-x: hidden;
+    cursor: default;
+  }
+
+  /* ── SCANLINES OVERLAY ── */
+  body::before {
+    content:'';
+    position:fixed;inset:0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      var(--scanline) 2px,
+      var(--scanline) 4px
+    );
+    pointer-events:none;
+    z-index:9999;
+    animation: scanMove 8s linear infinite;
+  }
+  @keyframes scanMove {
+    0%{background-position:0 0;}
+    100%{background-position:0 100px;}
+  }
+
+  /* Cursor blink */
+  .cursor {
+    display:inline-block;width:8px;height:14px;
+    background:var(--green);
+    animation: blink .7s step-end infinite;
+    vertical-align:middle;margin-left:2px;
+  }
+  @keyframes blink{0%,100%{opacity:1;}50%{opacity:0;}}
+
+  /* ══════════════════════════════════════
+     BIOS BOOT SCREEN
+  ══════════════════════════════════════ */
+  #bios {
+    position:fixed;inset:0;
+    background:#000;
+    z-index:10000;
+    padding:32px 40px;
+    font-family:'JetBrains Mono',monospace;
+    font-size:13px;
+    color:#c8c8c8;
+    overflow:hidden;
+    display:flex;flex-direction:column;gap:2px;
+  }
+  #bios .bios-header {
+    color:#fff;font-size:15px;margin-bottom:12px;
+    border-bottom:1px solid #444;padding-bottom:8px;
+  }
+  #bios .bios-green {color:var(--green);}
+  #bios .bios-cyan  {color:var(--cyan);}
+  #bios .bios-amber {color:var(--amber);}
+  #bios .bios-dim   {color:#555;}
+  #bios .bios-line  {opacity:0;transition:opacity .05s;}
+  #bios .bios-line.show{opacity:1;}
+  #bios .bios-bar-wrap{margin:8px 0 4px;}
+  #bios .bios-bar {
+    height:16px;background:#111;
+    border:1px solid #333;
+    position:relative;overflow:hidden;
+    width:400px;
+  }
+  #bios .bios-bar-fill {
+    height:100%;background:var(--green);
+    width:0%;transition:width .04s linear;
+    box-shadow:var(--glow-g);
+  }
+  #bios .bios-bar-pct {
+    position:absolute;right:8px;top:0;
+    color:#000;font-size:11px;line-height:16px;font-weight:700;
+  }
+  #bios .skip-btn {
+    position:absolute;bottom:24px;right:40px;
+    background:transparent;border:1px solid #444;
+    color:#666;padding:6px 16px;font-family:inherit;font-size:11px;
+    cursor:pointer;letter-spacing:2px;
+    transition:all .2s;
+  }
+  #bios .skip-btn:hover{border-color:var(--green);color:var(--green);}
+
+  /* ══════════════════════════════════════
+     NAVBAR
+  ══════════════════════════════════════ */
+  #navbar {
+    position:fixed;top:0;left:0;right:0;
+    height:44px;background:rgba(8,11,15,.96);
+    border-bottom:1px solid var(--border);
+    display:flex;align-items:center;
+    padding:0 20px;gap:0;
+    z-index:1000;
+    backdrop-filter:blur(8px);
+  }
+  .nav-brand {
+    font-family:'Bebas Neue',sans-serif;
+    font-size:20px;letter-spacing:3px;
+    color:var(--green);text-shadow:var(--glow-g);
+    margin-right:24px;
+  }
+  .nav-sep {color:var(--dim);margin:0 4px;}
+  .nav-links {display:flex;gap:4px;flex:1;}
+  .nav-links a {
+    color:var(--dim);text-decoration:none;
+    font-size:11px;letter-spacing:1.5px;
+    padding:4px 10px;
+    border:1px solid transparent;
+    transition:all .2s;text-transform:uppercase;
+  }
+  .nav-links a:hover,
+  .nav-links a.active {
+    color:var(--green);border-color:var(--green-dim);
+    background:rgba(0,255,65,.05);text-shadow:var(--glow-g);
+  }
+  .nav-right {
+    display:flex;align-items:center;gap:16px;font-size:11px;
+  }
+  .nav-status {color:var(--green);animation: pulse 2s ease infinite;}
+  @keyframes pulse{0%,100%{opacity:1;}50%{opacity:.5;}}
+  #live-clock {color:var(--cyan);letter-spacing:1px;}
+  .nav-badge {
+    background:var(--green-dim);color:var(--green);
+    border:1px solid var(--green);
+    font-size:9px;padding:2px 8px;letter-spacing:2px;
+  }
+
+  /* ══════════════════════════════════════
+     SECTIONS COMMON
+  ══════════════════════════════════════ */
+  section {padding:80px 0;}
+  .container {max-width:1100px;margin:0 auto;padding:0 32px;}
+
+  .section-label {
+    font-size:10px;letter-spacing:4px;color:var(--amber);
+    margin-bottom:6px;text-transform:uppercase;
+    font-family:'Oxanium',sans-serif;
+  }
+  .section-title {
+    font-family:'Bebas Neue',sans-serif;
+    font-size:48px;letter-spacing:4px;
+    color:var(--green);text-shadow:var(--glow-g);
+    margin-bottom:8px;
+    line-height:1;
+  }
+  .section-sub {
+    color:var(--dim);font-size:12px;margin-bottom:48px;
+  }
+  .section-sub span{color:var(--cyan);}
+
+  /* ══════════════════════════════════════
+     HERO
+  ══════════════════════════════════════ */
+  #hero {
+    min-height:100vh;
+    display:flex;align-items:center;
+    padding-top:44px;
+    position:relative;overflow:hidden;
+  }
+  #hero::before {
+    content:'';
+    position:absolute;inset:0;
+    background:
+      radial-gradient(ellipse 60% 40% at 70% 50%, rgba(0,229,255,.04) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 60% at 20% 30%, rgba(0,255,65,.05) 0%, transparent 70%);
+  }
+  /* Grid bg */
+  #hero::after {
+    content:'';
+    position:absolute;inset:0;
+    background-image:
+      linear-gradient(rgba(0,255,65,.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,255,65,.04) 1px, transparent 1px);
+    background-size:40px 40px;
+  }
+  .hero-inner {
+    position:relative;z-index:1;
+    display:grid;grid-template-columns:1fr 420px;gap:60px;
+    align-items:center;width:100%;
+  }
+  .hero-eyebrow {
+    font-size:11px;letter-spacing:4px;color:var(--amber);
+    margin-bottom:16px;text-transform:uppercase;
+  }
+  .hero-eyebrow::before{content:'> ';color:var(--green);}
+
+  /* Glitch title */
+  .glitch-title {
+    font-family:'Bebas Neue',sans-serif;
+    font-size:clamp(52px,7vw,88px);
+    letter-spacing:5px;line-height:.95;
+    color:var(--white);
+    position:relative;
+    margin-bottom:16px;
+  }
+  .glitch-title::before,
+  .glitch-title::after {
+    content:attr(data-text);
+    position:absolute;top:0;left:0;width:100%;height:100%;
+  }
+  .glitch-title::before {
+    color:var(--cyan);clip-path:polygon(0 20%,100% 20%,100% 40%,0 40%);
+    animation:glitch1 3.5s infinite;text-shadow:2px 0 var(--cyan);
+  }
+  .glitch-title::after {
+    color:var(--red);clip-path:polygon(0 60%,100% 60%,100% 80%,0 80%);
+    animation:glitch2 3.5s infinite;text-shadow:-2px 0 var(--red);
+  }
+  @keyframes glitch1 {
+    0%,90%,100%{transform:translate(0);}
+    91%{transform:translate(-3px,1px);}
+    93%{transform:translate(3px,-1px);}
+    95%{transform:translate(-2px,0);}
+  }
+  @keyframes glitch2 {
+    0%,88%,100%{transform:translate(0);}
+    89%{transform:translate(3px,2px);}
+    91%{transform:translate(-3px,-1px);}
+    93%{transform:translate(2px,0);}
+  }
+
+  .hero-role {
+    font-family:'Oxanium',sans-serif;font-size:18px;font-weight:300;
+    color:var(--cyan);text-shadow:var(--glow-c);
+    margin-bottom:24px;letter-spacing:2px;
+  }
+  .hero-summary {
+    color:#7a9a7a;font-size:13px;line-height:1.8;
+    max-width:540px;margin-bottom:32px;
+  }
+  .hero-tags {display:flex;flex-wrap:wrap;gap:8px;margin-bottom:36px;}
+  .hero-tag {
+    border:1px solid var(--green-dim);background:rgba(0,255,65,.04);
+    color:var(--green);font-size:10px;padding:4px 12px;letter-spacing:1px;
+  }
+  .hero-btns {display:flex;gap:12px;}
+  .btn-primary {
+    background:var(--green);color:#000;
+    font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:700;
+    padding:10px 28px;letter-spacing:2px;border:none;cursor:pointer;
+    text-transform:uppercase;text-decoration:none;display:inline-block;
+    transition:all .2s;clip-path:polygon(0 0,calc(100% - 8px) 0,100% 8px,100% 100%,0 100%);
+  }
+  .btn-primary:hover{background:var(--cyan);box-shadow:var(--glow-c);}
+  .btn-ghost {
+    background:transparent;color:var(--amber);
+    border:1px solid var(--amber);
+    font-family:'JetBrains Mono',monospace;font-size:12px;
+    padding:10px 28px;letter-spacing:2px;cursor:pointer;
+    text-transform:uppercase;text-decoration:none;display:inline-block;
+    transition:all .2s;
+  }
+  .btn-ghost:hover{background:rgba(255,179,0,.08);box-shadow:var(--glow-a);}
+
+  /* Terminal widget in hero */
+  .hero-terminal {
+    background:var(--panel);
+    border:1px solid var(--border);
+    font-size:12px;
+    position:relative;
+  }
+  .term-bar {
+    background:#111820;padding:8px 12px;
+    border-bottom:1px solid var(--border);
+    display:flex;align-items:center;gap:8px;
+  }
+  .term-dot {
+    width:10px;height:10px;border-radius:50%;
+    display:inline-block;
+  }
+  .td-r{background:#ff3355;} .td-y{background:#ffb300;} .td-g{background:#00ff41;}
+  .term-title {
+    flex:1;text-align:center;font-size:10px;color:var(--dim);letter-spacing:2px;
+  }
+  .term-body {padding:16px;min-height:280px;overflow:hidden;}
+  .term-line {
+    color:#6a8a6a;font-size:12px;margin-bottom:4px;
+    opacity:0;transform:translateY(4px);
+    transition:all .3s;
+  }
+  .term-line.visible{opacity:1;transform:none;}
+  .term-line .p{color:var(--green);}
+  .term-line .c{color:var(--cyan);}
+  .term-line .a{color:var(--amber);}
+  .term-line .w{color:var(--white);}
+  .term-line .d{color:var(--dim);}
+
+  /* stats row in hero */
+  .hero-stats {
+    display:flex;gap:0;margin-top:0;
+    border:1px solid var(--border);
+    background:var(--panel);
+  }
+  .stat-box {
+    flex:1;padding:16px 20px;text-align:center;
+    border-right:1px solid var(--border);
+  }
+  .stat-box:last-child{border-right:none;}
+  .stat-num {
+    font-family:'Bebas Neue',sans-serif;font-size:36px;
+    color:var(--green);text-shadow:var(--glow-g);display:block;
+  }
+  .stat-lbl {font-size:10px;color:var(--dim);letter-spacing:2px;text-transform:uppercase;}
+
+  /* ══════════════════════════════════════
+     SKILLS
+  ══════════════════════════════════════ */
+  #skills {background:var(--bg2);}
+  .skills-grid {
+    display:grid;
+    grid-template-columns:repeat(auto-fill,minmax(280px,1fr));
+    gap:2px;
+  }
+  .skill-cat {
+    background:var(--panel);border:1px solid var(--border);
+    padding:20px;position:relative;overflow:hidden;
+    transition:border-color .2s;
+  }
+  .skill-cat:hover{border-color:var(--green-dim);}
+  .skill-cat::before {
+    content:attr(data-num);
+    position:absolute;top:-10px;right:10px;
+    font-family:'Bebas Neue',sans-serif;font-size:80px;
+    color:rgba(0,255,65,.04);line-height:1;
+    pointer-events:none;
+  }
+  .skill-cat-title {
+    font-family:'Oxanium',sans-serif;font-weight:600;
+    font-size:11px;letter-spacing:3px;text-transform:uppercase;
+    margin-bottom:14px;
+  }
+  .skill-cat-title.g{color:var(--green);}
+  .skill-cat-title.c{color:var(--cyan);}
+  .skill-cat-title.a{color:var(--amber);}
+  .skill-tags {display:flex;flex-wrap:wrap;gap:6px;}
+  .skill-tag {
+    font-size:11px;padding:3px 10px;letter-spacing:.5px;
+    background:rgba(0,255,65,.04);border:1px solid var(--green-dim);
+    color:#9abf9a;
+    transition:all .15s;cursor:default;
+  }
+  .skill-tag.c-tag{
+    background:rgba(0,229,255,.04);border-color:var(--cyan-dim);color:#7abfcf;
+  }
+  .skill-tag.a-tag{
+    background:rgba(255,179,0,.04);border-color:var(--amber-dim);color:#bfa06a;
+  }
+  .skill-tag:hover{
+    background:rgba(0,255,65,.12);border-color:var(--green);color:var(--green);
+  }
+  .skill-tag.c-tag:hover{background:rgba(0,229,255,.12);border-color:var(--cyan);color:var(--cyan);}
+  .skill-tag.a-tag:hover{background:rgba(255,179,0,.12);border-color:var(--amber);color:var(--amber);}
+
+  /* ══════════════════════════════════════
+     EXPERIENCE
+  ══════════════════════════════════════ */
+  #experience{background:var(--bg);}
+  .timeline{position:relative;padding-left:32px;}
+  .timeline::before{
+    content:'';position:absolute;left:8px;top:0;bottom:0;
+    width:1px;background:linear-gradient(to bottom,var(--green),var(--cyan),transparent);
+  }
+  .tl-item{
+    position:relative;margin-bottom:40px;
+    opacity:0;transform:translateX(-20px);
+    transition:all .5s;
+  }
+  .tl-item.visible{opacity:1;transform:none;}
+  .tl-dot{
+    position:absolute;left:-28px;top:4px;
+    width:10px;height:10px;
+    background:var(--bg);border:2px solid var(--green);
+    box-shadow:var(--glow-g);
+  }
+  .tl-date{
+    font-size:10px;color:var(--amber);letter-spacing:2px;
+    margin-bottom:6px;text-transform:uppercase;
+  }
+  .tl-company{
+    font-family:'Oxanium',sans-serif;font-weight:700;font-size:18px;
+    color:var(--white);margin-bottom:2px;
+  }
+  .tl-role{
+    font-size:12px;color:var(--cyan);letter-spacing:1px;margin-bottom:12px;
+  }
+  .tl-badge{
+    display:inline-block;font-size:9px;padding:2px 8px;
+    background:var(--green-dim);border:1px solid var(--green);color:var(--green);
+    letter-spacing:2px;margin-bottom:12px;vertical-align:middle;margin-left:8px;
+  }
+  .tl-list{list-style:none;}
+  .tl-list li{
+    color:#6a8a6a;font-size:12px;margin-bottom:6px;padding-left:16px;
+    position:relative;
+  }
+  .tl-list li::before{
+    content:'▸';position:absolute;left:0;color:var(--green);font-size:10px;
+  }
+
+  /* ══════════════════════════════════════
+     PROJECTS
+  ══════════════════════════════════════ */
+  #projects{background:var(--bg2);}
+  .projects-grid{
+    display:grid;grid-template-columns:repeat(auto-fill,minmax(480px,1fr));gap:2px;
+  }
+  .proj-card{
+    background:var(--panel);border:1px solid var(--border);
+    padding:24px;position:relative;overflow:hidden;
+    transition:all .2s;cursor:default;
+    opacity:0;transform:translateY(20px);transition:all .5s;
+  }
+  .proj-card.visible{opacity:1;transform:none;}
+  .proj-card:hover{border-color:var(--cyan-dim);}
+  .proj-card::after{
+    content:'';position:absolute;top:0;right:0;
+    width:60px;height:60px;
+    background:linear-gradient(225deg,rgba(0,229,255,.08),transparent 70%);
+  }
+  .proj-num{
+    font-family:'Bebas Neue',sans-serif;font-size:48px;
+    color:rgba(0,229,255,.08);position:absolute;top:8px;right:16px;
+    line-height:1;
+  }
+  .proj-label{
+    font-size:9px;letter-spacing:3px;color:var(--amber);
+    margin-bottom:8px;text-transform:uppercase;
+  }
+  .proj-title{
+    font-family:'Oxanium',sans-serif;font-weight:700;font-size:17px;
+    color:var(--white);margin-bottom:6px;line-height:1.2;
+  }
+  .proj-stack{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px;}
+  .proj-tech{
+    font-size:10px;padding:2px 8px;
+    border:1px solid var(--cyan-dim);color:var(--cyan2);
+    background:rgba(0,229,255,.04);letter-spacing:.5px;
+  }
+  .proj-desc{color:#5a7a5a;font-size:12px;line-height:1.7;margin-bottom:14px;}
+  .proj-points{list-style:none;}
+  .proj-points li{
+    color:#5a7a5a;font-size:11px;margin-bottom:4px;
+    padding-left:14px;position:relative;
+  }
+  .proj-points li::before{content:'// ';color:var(--dim);}
+
+  /* ══════════════════════════════════════
+     CERTIFICATIONS / EDUCATION
+  ══════════════════════════════════════ */
+  #certs{background:var(--bg);}
+  .cert-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px;}
+  .cert-card{
+    background:var(--panel);border:1px solid var(--border);
+    padding:24px;
+    opacity:0;transform:scale(.97);transition:all .4s;
+  }
+  .cert-card.visible{opacity:1;transform:none;}
+  .cert-icon{font-size:28px;margin-bottom:12px;}
+  .cert-name{
+    font-family:'Oxanium',sans-serif;font-weight:700;font-size:16px;
+    color:var(--green);margin-bottom:6px;
+  }
+  .cert-org{color:var(--dim);font-size:11px;letter-spacing:1px;}
+  .cert-year{
+    display:inline-block;margin-top:10px;
+    font-size:10px;padding:2px 10px;
+    border:1px solid var(--amber-dim);color:var(--amber);background:var(--amber-dim);
+    letter-spacing:2px;
+  }
+
+  /* ══════════════════════════════════════
+     CONTACT TERMINAL
+  ══════════════════════════════════════ */
+  #contact{background:var(--bg2);}
+  .contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start;}
+  .contact-info p{color:#5a7a5a;font-size:12px;line-height:1.8;margin-bottom:24px;}
+  .contact-links{display:flex;flex-direction:column;gap:10px;}
+  .contact-link{
+    display:flex;align-items:center;gap:12px;
+    color:var(--dim);font-size:12px;text-decoration:none;
+    padding:10px 16px;border:1px solid var(--border);
+    background:var(--panel);transition:all .2s;
+  }
+  .contact-link:hover{
+    border-color:var(--green-dim);color:var(--green);
+    background:rgba(0,255,65,.04);
+  }
+  .contact-link .icon{color:var(--green);font-size:14px;width:20px;text-align:center;}
+
+  /* Interactive terminal */
+  .contact-terminal{
+    background:var(--panel);border:1px solid var(--border);
+  }
+  .ct-bar{
+    background:#111820;padding:8px 14px;
+    border-bottom:1px solid var(--border);
+    display:flex;align-items:center;gap:8px;
+  }
+  .ct-bar .dots{display:flex;gap:6px;}
+  .ct-bar-title{flex:1;text-align:center;font-size:10px;color:var(--dim);letter-spacing:2px;}
+  .ct-body{padding:16px;min-height:240px;max-height:320px;overflow-y:auto;}
+  .ct-body::-webkit-scrollbar{width:4px;}
+  .ct-body::-webkit-scrollbar-track{background:#000;}
+  .ct-body::-webkit-scrollbar-thumb{background:var(--green-dim);}
+  .ct-output{margin-bottom:12px;}
+  .ct-line{font-size:12px;margin-bottom:3px;}
+  .ct-prompt{color:var(--green);}
+  .ct-response{color:#5a8a5a;}
+  .ct-error{color:var(--red);}
+  .ct-success{color:var(--cyan);}
+  .ct-input-row{
+    display:flex;align-items:center;gap:8px;
+    padding:10px 16px;border-top:1px solid var(--border);
+    background:#060a0e;
+  }
+  .ct-prompt-label{color:var(--green);font-size:12px;white-space:nowrap;}
+  .ct-input{
+    flex:1;background:transparent;border:none;outline:none;
+    color:var(--white);font-family:'JetBrains Mono',monospace;font-size:12px;
+    caret-color:var(--green);
+  }
+
+  /* ══════════════════════════════════════
+     FOOTER
+  ══════════════════════════════════════ */
+  footer{
+    background:var(--bg);border-top:1px solid var(--border);
+    padding:20px 32px;
+    display:flex;align-items:center;justify-content:space-between;
+  }
+  .footer-brand{
+    font-family:'Bebas Neue',sans-serif;font-size:16px;letter-spacing:3px;
+    color:var(--green);text-shadow:var(--glow-g);
+  }
+  .footer-copy{color:var(--dim);font-size:10px;letter-spacing:2px;}
+  .footer-status{
+    font-size:10px;color:var(--green);letter-spacing:1px;
+    animation:pulse 2s ease infinite;
+  }
+
+  /* ══════════════════════════════════════
+     SCROLL ANIMATIONS
+  ══════════════════════════════════════ */
+  .reveal{
+    opacity:0;transform:translateY(24px);
+    transition:opacity .5s, transform .5s;
+  }
+  .reveal.visible{opacity:1;transform:none;}
+
+  /* Responsive */
+  @media(max-width:768px){
+    .hero-inner{grid-template-columns:1fr;}
+    .hero-terminal,.hero-stats{display:none;}
+    .projects-grid{grid-template-columns:1fr;}
+    .cert-grid{grid-template-columns:1fr;}
+    .contact-grid{grid-template-columns:1fr;}
+    .nav-links a{display:none;}
+    .nav-links a:first-child,.nav-links a:last-child{display:block;}
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════
+     BIOS BOOT SCREEN
+══════════════════════════════════════ -->
+<div id="bios">
+  <div class="bios-header">
+    <span style="color:var(--cyan)">RAVI_BIOS</span> v2.9.1 &nbsp;│&nbsp;
+    Copyright (C) 2024 Nuvolance Technologies &nbsp;│&nbsp;
+    <span style="color:var(--amber)">Full Stack Unit</span>
+  </div>
+  <div class="bios-line" id="bl0">CPU: <span class="bios-green">React.js Node.js Core</span> @ 2.9 GHz &nbsp;│&nbsp; Threads: 8</div>
+  <div class="bios-line" id="bl1">RAM: <span class="bios-cyan">10000</span> User Sessions &nbsp;│&nbsp; Cache: Query Optimized</div>
+  <div class="bios-line" id="bl2">GPU: Material UI Renderer v5.x &nbsp;│&nbsp; Redux State Manager</div>
+  <div class="bios-line" id="bl3" style="margin-top:8px">Scanning storage devices...</div>
+  <div class="bios-line" id="bl4">  <span class="bios-dim">├──</span> <span class="bios-green">MySQL</span>: Query Engine Ready &nbsp; OK</div>
+  <div class="bios-line" id="bl5">  <span class="bios-dim">├──</span> <span class="bios-cyan">Qdrant</span>: Vector DB Online &nbsp; OK</div>
+  <div class="bios-line" id="bl6">  <span class="bios-dim">└──</span> <span class="bios-amber">LLM</span>: RAG Pipeline Loaded &nbsp; OK</div>
+  <div class="bios-line" id="bl7" style="margin-top:8px">Loading AI modules: Embeddings, Semantic Search, Prompt Engineering...</div>
+  <div class="bios-line" id="bl8">Checking authentication protocols: JWT / RBAC &nbsp;[<span class="bios-green">SECURED</span>]</div>
+  <div class="bios-line" id="bl9">Network: REST APIs &nbsp;│&nbsp; Agile Workflow &nbsp;│&nbsp; Git-based CI/CD &nbsp;[<span class="bios-green">ACTIVE</span>]</div>
+  <div class="bios-line" id="bl10" style="margin-top:12px">
+    <span class="bios-amber">Loading RAVI_OS...</span>
+  </div>
+  <div class="bios-bar-wrap bios-line" id="bl11">
+    <div class="bios-bar">
+      <div class="bios-bar-fill" id="bios-fill"></div>
+      <div class="bios-bar-pct" id="bios-pct">0%</div>
+    </div>
+  </div>
+  <div class="bios-line" id="bl12" style="margin-top:8px">
+    <span class="bios-green">System Ready.</span> Launching interface...
+  </div>
+  <button class="skip-btn" onclick="skipBios()">SKIP [ ESC ]</button>
+</div>
+
+<!-- ══════════════════════════════════════
+     NAVBAR
+══════════════════════════════════════ -->
+<nav id="navbar" style="opacity:0;transition:opacity .5s;">
+  <div class="nav-brand">RAVI_OS</div>
+  <span class="nav-sep">//</span>
+  <div class="nav-links">
+    <a href="#hero" class="active">~/home</a>
+    <a href="#skills">~/skills</a>
+    <a href="#experience">~/work</a>
+    <a href="#projects">~/projects</a>
+    <a href="#contact">~/contact</a>
+  </div>
+  <div class="nav-right">
+    <span class="nav-status">● LIVE</span>
+    <span id="live-clock">00:00:00</span>
+    <span class="nav-badge">OPEN TO WORK</span>
+  </div>
+</nav>
+
+<!-- ══════════════════════════════════════
+     HERO
+══════════════════════════════════════ -->
+<section id="hero">
+  <div class="container">
+    <div class="hero-inner">
+      <div class="hero-left">
+        <div class="hero-eyebrow">Full Stack Developer • 2.9+ Years</div>
+        <h1 class="glitch-title" data-text="RAVI CHANDRAN">RAVI<br>CHANDRAN</h1>
+        <div class="hero-role">React.js · Node.js · LLM · RAG</div>
+        <p class="hero-summary">
+          Building scalable web applications and AI-powered systems.
+          Experienced in RAG pipelines, vector databases, and semantic search.
+          Performance optimization specialist — up to <span style="color:var(--green)">55%</span> frontend gains.
+        </p>
+        <div class="hero-tags">
+          <span class="hero-tag">React.js</span>
+          <span class="hero-tag">Node.js</span>
+          <span class="hero-tag">LLM Integration</span>
+          <span class="hero-tag">RAG Systems</span>
+          <span class="hero-tag">Qdrant</span>
+          <span class="hero-tag">MySQL</span>
+          <span class="hero-tag">JWT / RBAC</span>
+          <span class="hero-tag">Remote / Relocation</span>
+        </div>
+        <div class="hero-btns">
+          <a href="#contact" class="btn-primary">./hire_me</a>
+          <a href="#projects" class="btn-ghost">./projects</a>
+        </div>
+      </div>
+
+      <div class="hero-right">
+        <div class="hero-terminal">
+          <div class="term-bar">
+            <span class="term-dot td-r"></span>
+            <span class="term-dot td-y"></span>
+            <span class="term-dot td-g"></span>
+            <div class="term-title">ravi@nuvolance ~ bash</div>
+          </div>
+          <div class="term-body" id="hero-term">
+            <!-- filled by JS -->
+          </div>
+        </div>
+
+        <div class="hero-stats" style="margin-top:2px;">
+          <div class="stat-box">
+            <span class="stat-num" data-count="2.9">0</span>
+            <span class="stat-lbl">Years Exp.</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-num" data-count="10">0</span>
+            <span class="stat-lbl">K+ Users</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-num" data-count="55">0</span>
+            <span class="stat-lbl">% Perf. Gain</span>
+          </div>
+          <div class="stat-box">
+            <span class="stat-num" data-count="3">0</span>
+            <span class="stat-lbl">Prod. Apps</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     SKILLS
+══════════════════════════════════════ -->
+<section id="skills">
+  <div class="container">
+    <div class="section-label">// 01 :: Technical Arsenal</div>
+    <div class="section-title reveal">SKILLS</div>
+    <div class="section-sub reveal">Stack overview &nbsp;<span>cat skills.json | jq .</span></div>
+    <div class="skills-grid">
+
+      <div class="skill-cat reveal" data-num="01">
+        <div class="skill-cat-title g">Frontend</div>
+        <div class="skill-tags">
+          <span class="skill-tag">React.js</span>
+          <span class="skill-tag">React Native</span>
+          <span class="skill-tag">Redux</span>
+          <span class="skill-tag">Material UI</span>
+          <span class="skill-tag">Responsive Design</span>
+          <span class="skill-tag">HTML5</span>
+          <span class="skill-tag">CSS3</span>
+        </div>
+      </div>
+
+      <div class="skill-cat reveal" data-num="02">
+        <div class="skill-cat-title c">Backend</div>
+        <div class="skill-tags">
+          <span class="skill-tag c-tag">Node.js</span>
+          <span class="skill-tag c-tag">Express.js</span>
+          <span class="skill-tag c-tag">RESTful APIs</span>
+          <span class="skill-tag c-tag">MVC Architecture</span>
+          <span class="skill-tag c-tag">JWT Auth</span>
+          <span class="skill-tag c-tag">RBAC</span>
+        </div>
+      </div>
+
+      <div class="skill-cat reveal" data-num="03">
+        <div class="skill-cat-title a">AI / ML</div>
+        <div class="skill-tags">
+          <span class="skill-tag a-tag">RAG</span>
+          <span class="skill-tag a-tag">LLM Integration</span>
+          <span class="skill-tag a-tag">Embeddings</span>
+          <span class="skill-tag a-tag">Semantic Search</span>
+          <span class="skill-tag a-tag">Prompt Engineering</span>
+          <span class="skill-tag a-tag">Qdrant</span>
+          <span class="skill-tag a-tag">Re-ranking</span>
+        </div>
+      </div>
+
+      <div class="skill-cat reveal" data-num="04">
+        <div class="skill-cat-title g">Databases</div>
+        <div class="skill-tags">
+          <span class="skill-tag">MySQL</span>
+          <span class="skill-tag">Query Optimization</span>
+          <span class="skill-tag">Database Design</span>
+          <span class="skill-tag">SQL</span>
+          <span class="skill-tag">Vector DB</span>
+        </div>
+      </div>
+
+      <div class="skill-cat reveal" data-num="05">
+        <div class="skill-cat-title c">DevOps / Cloud</div>
+        <div class="skill-tags">
+          <span class="skill-tag c-tag">Git</span>
+          <span class="skill-tag c-tag">AWS Basics</span>
+          <span class="skill-tag c-tag">Docker Basics</span>
+          <span class="skill-tag c-tag">CI/CD</span>
+          <span class="skill-tag c-tag">Vercel</span>
+          <span class="skill-tag c-tag">Netlify</span>
+          <span class="skill-tag c-tag">Postman</span>
+        </div>
+      </div>
+
+      <div class="skill-cat reveal" data-num="06">
+        <div class="skill-cat-title a">Concepts</div>
+        <div class="skill-tags">
+          <span class="skill-tag a-tag">Data Structures</span>
+          <span class="skill-tag a-tag">System Design</span>
+          <span class="skill-tag a-tag">OOP</span>
+          <span class="skill-tag a-tag">Agile / Scrum</span>
+          <span class="skill-tag a-tag">Performance Opt.</span>
+          <span class="skill-tag a-tag">Java (Basic)</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     EXPERIENCE
+══════════════════════════════════════ -->
+<section id="experience">
+  <div class="container">
+    <div class="section-label">// 02 :: Work History</div>
+    <div class="section-title reveal">EXPERIENCE</div>
+    <div class="section-sub reveal">Career log &nbsp;<span>git log --oneline --career</span></div>
+
+    <div class="timeline">
+
+      <div class="tl-item">
+        <div class="tl-dot"></div>
+        <div class="tl-date">Sep 2023 – Present</div>
+        <div>
+          <span class="tl-company">Nuvolance Technologies Pvt Ltd</span>
+          <span class="tl-badge">PROMOTED</span>
+        </div>
+        <div class="tl-role">Full Stack Developer · Bengaluru, India</div>
+        <ul class="tl-list">
+          <li>Led development of 3 production-grade applications (React.js, Node.js, Express.js, MySQL) serving 10,000+ users.</li>
+          <li>Improved backend performance by <strong style="color:var(--green)">40%</strong> through query optimization and API tuning.</li>
+          <li>Enhanced frontend performance by <strong style="color:var(--green)">55%</strong> using React optimization techniques.</li>
+          <li>Implemented JWT authentication and Role-Based Access Control (RBAC).</li>
+          <li>Built reusable UI components using Material UI.</li>
+          <li>Worked in Agile environment with Git-based workflows.</li>
+        </ul>
+      </div>
+
+      <div class="tl-item">
+        <div class="tl-dot" style="border-color:var(--cyan);box-shadow:var(--glow-c);"></div>
+        <div class="tl-date">March 2023 – Sep 2023</div>
+        <div><span class="tl-company">Nuvolance Technologies Pvt Ltd</span></div>
+        <div class="tl-role" style="color:var(--cyan)">Full Stack Developer Intern · Bengaluru, India</div>
+        <ul class="tl-list">
+          <li>Developed web applications using React.js, Node.js, and MySQL.</li>
+          <li>Built and tested REST APIs using Express.js and Postman.</li>
+          <li>Wrote optimized SQL queries and supported database design.</li>
+          <li>Collaborated in debugging, testing, and feature implementation.</li>
+          <li>Promoted to Full Stack Developer based on outstanding performance.</li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     PROJECTS
+══════════════════════════════════════ -->
+<section id="projects">
+  <div class="container">
+    <div class="section-label">// 03 :: Build Log</div>
+    <div class="section-title reveal">PROJECTS</div>
+    <div class="section-sub reveal">Production deployments &nbsp;<span>ls -la ~/projects/</span></div>
+
+    <div class="projects-grid">
+
+      <div class="proj-card reveal">
+        <div class="proj-num">01</div>
+        <div class="proj-label">AI / RAG System</div>
+        <div class="proj-title">AI-Powered Helpdesk Ticket Resolution</div>
+        <div class="proj-stack">
+          <span class="proj-tech">Node.js</span>
+          <span class="proj-tech">MySQL</span>
+          <span class="proj-tech">Qdrant</span>
+          <span class="proj-tech">LLM</span>
+          <span class="proj-tech">Embeddings</span>
+        </div>
+        <p class="proj-desc">
+          RAG-based system for automated helpdesk ticket resolution using semantic similarity and context-aware LLM response generation.
+        </p>
+        <ul class="proj-points">
+          <li>Converted MySQL helpdesk data into vector embeddings stored in Qdrant</li>
+          <li>Built pipeline: ticket → embeddings → semantic search → top 20 results</li>
+          <li>Applied re-ranking algorithms to filter top 2–5 most relevant records</li>
+          <li>Integrated LLM for context-aware responses, reducing hallucinations</li>
+        </ul>
+      </div>
+
+      <div class="proj-card reveal">
+        <div class="proj-num">02</div>
+        <div class="proj-label">Community Platform</div>
+        <div class="proj-title">Dhruva – Community Collaboration Platform</div>
+        <div class="proj-stack">
+          <span class="proj-tech">React.js</span>
+          <span class="proj-tech">Node.js</span>
+          <span class="proj-tech">MySQL</span>
+          <span class="proj-tech">Express.js</span>
+        </div>
+        <p class="proj-desc">
+          Real-time stock dashboard and community collaboration hub with live data visualization and portfolio tracking.
+        </p>
+        <ul class="proj-points">
+          <li>Real-time stock dashboard with live data visualization in React.js</li>
+          <li>Scalable RESTful APIs handling 500+ daily requests</li>
+          <li>Community modules: discussion forums, portfolio tracking</li>
+          <li>MySQL query optimization → 60% faster report generation</li>
+        </ul>
+      </div>
+
+      <div class="proj-card reveal">
+        <div class="proj-num">03</div>
+        <div class="proj-label">FinTech</div>
+        <div class="proj-title">FinPlan – Budget Management System</div>
+        <div class="proj-stack">
+          <span class="proj-tech">React.js</span>
+          <span class="proj-tech">Redux</span>
+          <span class="proj-tech">Material UI</span>
+          <span class="proj-tech">Node.js</span>
+        </div>
+        <p class="proj-desc">
+          Full-featured budget management system with automated expense categorization and complex workflow state management.
+        </p>
+        <ul class="proj-points">
+          <li>Responsive frontend with React.js and Material UI</li>
+          <li>Redux for managing complex multi-step workflows</li>
+          <li>Automated expense categorization logic</li>
+          <li>Structured backend with Node.js / Express.js</li>
+        </ul>
+      </div>
+
+      <div class="proj-card reveal">
+        <div class="proj-num">04</div>
+        <div class="proj-label">Market Data</div>
+        <div class="proj-title">StockI – Market Analysis Tool</div>
+        <div class="proj-stack">
+          <span class="proj-tech">React.js</span>
+          <span class="proj-tech">Node.js</span>
+          <span class="proj-tech">Data Pipelines</span>
+        </div>
+        <p class="proj-desc">
+          Real-time market analysis tool with interactive dashboards, automated data pipelines, and scheduled update jobs.
+        </p>
+        <ul class="proj-points">
+          <li>Integrated APIs to process real-time stock data</li>
+          <li>Data pipelines for cleaning and analyzing datasets</li>
+          <li>Interactive dashboards with charts and indicators</li>
+          <li>Scheduled jobs for automated data updates</li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     CERTS / EDUCATION
+══════════════════════════════════════ -->
+<section id="certs">
+  <div class="container">
+    <div class="section-label">// 04 :: Credentials</div>
+    <div class="section-title reveal">EDUCATION &amp; CERTS</div>
+    <div class="section-sub reveal">Academic modules &nbsp;<span>cat /etc/credentials</span></div>
+
+    <div class="cert-grid">
+      <div class="cert-card reveal">
+        <div class="cert-icon">🎓</div>
+        <div class="cert-name">B.E. Electrical &amp; Electronics Engineering</div>
+        <div class="cert-org">Kavery Engineering College, Tamil Nadu</div>
+        <div class="cert-year">2016 – 2020</div>
+      </div>
+
+      <div class="cert-card reveal">
+        <div class="cert-icon">⚡</div>
+        <div class="cert-name">Java Full Stack Development</div>
+        <div class="cert-org">600-hour intensive program</div>
+        <div class="cert-year">2022</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════
+     CONTACT
+══════════════════════════════════════ -->
+<section id="contact">
+  <div class="container">
+    <div class="section-label">// 05 :: Connect</div>
+    <div class="section-title reveal">CONTACT</div>
+    <div class="section-sub reveal">Open to Remote / Relocation &nbsp;<span>./send_message.sh</span></div>
+
+    <div class="contact-grid">
+      <div class="contact-info">
+        <p>
+          Full Stack Developer based in Bangalore, India. Open to remote
+          opportunities and relocation globally. Currently building at
+          Nuvolance Technologies — <span style="color:var(--green)">available for new challenges</span>.
+        </p>
+        <div class="contact-links">
+          <a class="contact-link" href="mailto:ravichandrannatarajan2000@gmail.com">
+            <span class="icon">@</span>
+            ravichandrannatarajan2000@gmail.com
+          </a>
+          <a class="contact-link" href="tel:+919080584270">
+            <span class="icon">✆</span>
+            +91 9080584270
+          </a>
+          <a class="contact-link" href="#">
+            <span class="icon">◈</span>
+            Bangalore, India · Open to Relocation
+          </a>
+        </div>
+      </div>
+
+      <div class="contact-terminal">
+        <div class="ct-bar">
+          <div class="dots">
+            <span class="term-dot td-r"></span>
+            <span class="term-dot td-y"></span>
+            <span class="term-dot td-g"></span>
+          </div>
+          <div class="ct-bar-title">contact_shell — bash</div>
+        </div>
+        <div class="ct-body" id="ct-output">
+          <div class="ct-output">
+            <div class="ct-line ct-response">Welcome to RAVI_OS Contact Shell v1.0</div>
+            <div class="ct-line ct-response">Type <span style="color:var(--green)">help</span> for available commands.</div>
+            <div class="ct-line" style="color:var(--dim)">────────────────────────────────</div>
+          </div>
+        </div>
+        <div class="ct-input-row">
+          <span class="ct-prompt-label">ravi@portfolio:~$&nbsp;</span>
+          <input class="ct-input" id="ct-input" type="text" placeholder="type a command..." autocomplete="off" spellcheck="false"/>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-brand">RAVI_OS v2.9</div>
+  <div class="footer-copy">© 2024 RAVI CHANDRAN · ALL RIGHTS RESERVED</div>
+  <div class="footer-status">● SYSTEM ONLINE</div>
+</footer>
+
+<script>
+/* ══════════════════════════════════════
+   BIOS BOOT SEQUENCE
+══════════════════════════════════════ */
+const biosLines = ['bl0','bl1','bl2','bl3','bl4','bl5','bl6','bl7','bl8','bl9','bl10','bl11','bl12'];
+let biosStep = 0;
+let biosInterval;
+let biosBarInterval;
+
+function showBiosLine(id) {
+  const el = document.getElementById(id);
+  if(el) el.classList.add('show');
+}
+
+function runBios() {
+  biosInterval = setInterval(() => {
+    if(biosStep < biosLines.length) {
+      showBiosLine(biosLines[biosStep]);
+      biosStep++;
+      if(biosLines[biosStep-1] === 'bl11') {
+        startBiosBar();
+      }
+    }
+  }, 180);
+}
+
+function startBiosBar() {
+  let pct = 0;
+  const fill = document.getElementById('bios-fill');
+  const pctEl = document.getElementById('bios-pct');
+  biosBarInterval = setInterval(() => {
+    pct += Math.random() * 3 + 1;
+    if(pct >= 100) {
+      pct = 100;
+      clearInterval(biosBarInterval);
+      setTimeout(launchOS, 600);
+    }
+    fill.style.width = pct + '%';
+    pctEl.textContent = Math.floor(pct) + '%';
+  }, 40);
+}
+
+function launchOS() {
+  clearInterval(biosInterval);
+  const bios = document.getElementById('bios');
+  bios.style.transition = 'opacity .6s';
+  bios.style.opacity = '0';
+  setTimeout(() => {
+    bios.style.display = 'none';
+    document.getElementById('navbar').style.opacity = '1';
+    startHeroTerminal();
+    startCounters();
+  }, 600);
+}
+
+function skipBios() {
+  clearInterval(biosInterval);
+  clearInterval(biosBarInterval);
+  launchOS();
+}
+
+runBios();
+
+document.addEventListener('keydown', e => {
+  if(e.key === 'Escape' && document.getElementById('bios').style.display !== 'none') {
+    skipBios();
+  }
+});
+
+/* ══════════════════════════════════════
+   LIVE CLOCK
+══════════════════════════════════════ */
+function updateClock() {
+  const now = new Date();
+  const h = String(now.getHours()).padStart(2,'0');
+  const m = String(now.getMinutes()).padStart(2,'0');
+  const s = String(now.getSeconds()).padStart(2,'0');
+  document.getElementById('live-clock').textContent = h+':'+m+':'+s;
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+/* ══════════════════════════════════════
+   HERO TERMINAL TYPING
+══════════════════════════════════════ */
+const heroLines = [
+  {delay:300,  html:`<span class="p">ravi@nuvolance</span><span class="d">:</span><span class="c">~</span><span class="d">$</span> <span class="w">whoami</span>`},
+  {delay:700,  html:`<span class="a">Full Stack Developer | RAG Engineer</span>`},
+  {delay:1200, html:`<span class="p">ravi@nuvolance</span><span class="d">:</span><span class="c">~</span><span class="d">$</span> <span class="w">cat skills.txt | head -5</span>`},
+  {delay:1700, html:`<span class="c">→ React.js, Node.js, Express.js</span>`},
+  {delay:2000, html:`<span class="c">→ LLM, RAG, Qdrant, Embeddings</span>`},
+  {delay:2300, html:`<span class="c">→ MySQL, Query Optimization</span>`},
+  {delay:2600, html:`<span class="c">→ JWT, RBAC, REST APIs</span>`},
+  {delay:3000, html:`<span class="p">ravi@nuvolance</span><span class="d">:</span><span class="c">~</span><span class="d">$</span> <span class="w">./performance --check</span>`},
+  {delay:3500, html:`<span class="a">Backend: +40% ██████████████████░░ optimized</span>`},
+  {delay:3900, html:`<span class="a">Frontend: +55% █████████████████████ optimized</span>`},
+  {delay:4300, html:`<span class="a">DB Query: +60% ██████████████████████ optimized</span>`},
+  {delay:4800, html:`<span class="p">ravi@nuvolance</span><span class="d">:</span><span class="c">~</span><span class="d">$</span> <span class="w">echo $STATUS</span>`},
+  {delay:5200, html:`<span class="p">OPEN TO REMOTE / RELOCATION</span> <span class="d">●</span>`},
+  {delay:5600, html:`<span class="p">ravi@nuvolance</span><span class="d">:</span><span class="c">~</span><span class="d">$</span> <span class="cursor"></span>`},
+];
+
+function startHeroTerminal() {
+  const container = document.getElementById('hero-term');
+  heroLines.forEach(({delay, html}) => {
+    setTimeout(() => {
+      const div = document.createElement('div');
+      div.className = 'term-line';
+      div.innerHTML = html;
+      container.appendChild(div);
+      requestAnimationFrame(() => {
+        setTimeout(() => div.classList.add('visible'), 10);
+      });
+      container.scrollTop = container.scrollHeight;
+    }, delay);
+  });
+}
+
+/* ══════════════════════════════════════
+   STAT COUNTERS
+══════════════════════════════════════ */
+function startCounters() {
+  document.querySelectorAll('[data-count]').forEach(el => {
+    const target = parseFloat(el.dataset.count);
+    const isFloat = target % 1 !== 0;
+    let current = 0;
+    const step = target / 50;
+    const interval = setInterval(() => {
+      current += step;
+      if(current >= target) {
+        current = target;
+        clearInterval(interval);
+      }
+      el.textContent = isFloat ? current.toFixed(1) : Math.floor(current);
+    }, 30);
+  });
+}
+
+/* ══════════════════════════════════════
+   SCROLL REVEAL
+══════════════════════════════════════ */
+const revealEls = document.querySelectorAll('.reveal, .tl-item, .proj-card, .cert-card');
+const revealObserver = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if(e.isIntersecting) {
+      e.target.classList.add('visible');
+    }
+  });
+}, {threshold: 0.1});
+revealEls.forEach(el => revealObserver.observe(el));
+
+/* ══════════════════════════════════════
+   NAVBAR ACTIVE LINK
+══════════════════════════════════════ */
+const sections = document.querySelectorAll('section[id]');
+const navLinks = document.querySelectorAll('.nav-links a');
+window.addEventListener('scroll', () => {
+  let current = '';
+  sections.forEach(s => {
+    if(window.scrollY >= s.offsetTop - 80) current = s.id;
+  });
+  navLinks.forEach(a => {
+    a.classList.toggle('active', a.getAttribute('href') === '#'+current);
+  });
+});
+
+/* ══════════════════════════════════════
+   CONTACT TERMINAL
+══════════════════════════════════════ */
+const commands = {
+  help: {
+    response: [
+      {text:'Available commands:', cls:'ct-success'},
+      {text:'  email      → Get email address', cls:'ct-response'},
+      {text:'  phone      → Get phone number', cls:'ct-response'},
+      {text:'  location   → Current location', cls:'ct-response'},
+      {text:'  status     → Availability status', cls:'ct-response'},
+      {text:'  skills     → Quick skills list', cls:'ct-response'},
+      {text:'  experience → Work history summary', cls:'ct-response'},
+      {text:'  hire       → How to hire me', cls:'ct-response'},
+      {text:'  clear      → Clear terminal', cls:'ct-response'},
+    ]
+  },
+  email: {
+    response: [{text:'ravichandrannatarajan2000@gmail.com', cls:'ct-success'}]
+  },
+  phone: {
+    response: [{text:'+91 9080584270', cls:'ct-success'}]
+  },
+  location: {
+    response: [
+      {text:'Current: Bangalore, India', cls:'ct-success'},
+      {text:'Open to: Remote / Relocation globally', cls:'ct-response'}
+    ]
+  },
+  status: {
+    response: [
+      {text:'● ACTIVELY SEEKING NEW OPPORTUNITIES', cls:'ct-success'},
+      {text:'Available for: Remote, Hybrid, On-site', cls:'ct-response'},
+      {text:'Notice period: Negotiable', cls:'ct-response'}
+    ]
+  },
+  skills: {
+    response: [
+      {text:'Frontend: React.js, React Native, Redux, MUI', cls:'ct-response'},
+      {text:'Backend:  Node.js, Express.js, REST APIs', cls:'ct-response'},
+      {text:'AI/ML:    RAG, LLM, Embeddings, Qdrant', cls:'ct-response'},
+      {text:'Database: MySQL, Query Optimization', cls:'ct-response'},
+      {text:'Tools:    Git, Docker, AWS, CI/CD', cls:'ct-response'},
+    ]
+  },
+  experience: {
+    response: [
+      {text:'Nuvolance Technologies Pvt Ltd', cls:'ct-success'},
+      {text:'  Full Stack Dev Intern → Full Stack Developer', cls:'ct-response'},
+      {text:'  Mar 2023 – Present (2.9+ years)', cls:'ct-response'},
+      {text:'  10,000+ users served | 40–55% perf gains', cls:'ct-response'},
+    ]
+  },
+  hire: {
+    response: [
+      {text:'Reach out via:', cls:'ct-success'},
+      {text:'  Email: ravichandrannatarajan2000@gmail.com', cls:'ct-response'},
+      {text:'  Phone: +91 9080584270', cls:'ct-response'},
+      {text:'', cls:''},
+      {text:'I will respond within 24 hours. Excited to connect!', cls:'ct-success'},
+    ]
+  },
+};
+
+const ctInput = document.getElementById('ct-input');
+const ctOutput = document.getElementById('ct-output');
+
+function addLine(text, cls, isCommand=false) {
+  const div = document.createElement('div');
+  div.className = 'ct-line ' + (isCommand ? 'ct-prompt' : cls);
+  if(isCommand) {
+    div.innerHTML = `<span style="color:var(--green)">ravi@portfolio:~$</span> ${text}`;
+  } else {
+    div.textContent = text;
+  }
+  ctOutput.appendChild(div);
+  ctOutput.scrollTop = ctOutput.scrollHeight;
+}
+
+ctInput.addEventListener('keydown', e => {
+  if(e.key === 'Enter') {
+    const val = ctInput.value.trim().toLowerCase();
+    if(!val) return;
+    addLine(val, '', true);
+    ctInput.value = '';
+    if(val === 'clear') {
+      ctOutput.innerHTML = '';
+      addLine('Terminal cleared.', 'ct-response');
+    } else if(commands[val]) {
+      commands[val].response.forEach(({text, cls}) => {
+        setTimeout(() => addLine(text, cls), 60);
+      });
+    } else {
+      addLine(`Command not found: '${val}'. Type 'help' for commands.`, 'ct-error');
+    }
+  }
+});
+
+// Focus terminal on click
+document.querySelector('.contact-terminal').addEventListener('click', () => ctInput.focus());
+</script>
+</body>
+</html>
